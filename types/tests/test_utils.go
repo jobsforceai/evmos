@@ -32,9 +32,26 @@ var (
 	}
 	UatomOsmoIbcdenom = UatomOsmoDenomtrace.IBCDenom()
 
-	AevmosDenomtrace = transfertypes.DenomTrace{
-		Path:      "transfer/channel-0",
-		BaseDenom: "aevmos",
-	}
-	AevmosIbcdenom = AevmosDenomtrace.IBCDenom()
+	BaseDenom: "sgc",
+	Display:   "sgc",
+	Name:      "SGC",
+	Symbol:    "SGC",
+	DenomUnits: []*banktypes.DenomUnit{
+		{
+			Denom:    "sgc",
+			Exponent: 0,
+			Aliases:  []string{"atto sgc"},
+		},
+		{
+			Denom:    "sgc",
+			Exponent: 18,
+		},
+	},
+}
+
+var SgcDenomtrace = transfertypes.DenomTrace{
+	Path:      "transfer/channel-0",
+	BaseDenom: "sgc",
+}
+var SgcIbcdenom = SgcDenomtrace.IBCDenom()
 )

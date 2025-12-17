@@ -183,8 +183,12 @@ func init() {
 	stakingtypes.DefaultMinCommissionRate = math.LegacyNewDecWithPrec(5, 2)
 }
 
-// Name defines the application binary name
-const Name = "evmosd"
+const (
+	// Name defines the application binary name
+	Name = "evmosd"
+	// DefaultBondDenom defines the default staking denomination
+	DefaultBondDenom = "sgc"
+)
 
 var (
 	// DefaultNodeHome default home directories for the application daemon

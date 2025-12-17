@@ -390,6 +390,44 @@ func (api *pubSubAPI) subscribeNewHeads(wsConn *wsConn, subID rpc.ID) (pubsub.Un
 	// TODO: use events
 	baseFee := big.NewInt(params.InitialBaseFee)
 
+	// Get latest block height
+	status, err := api.clientCtx.Client.Status(context.Background())
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get status")
+	}
+
+	latestHeight := status.SyncInfo.LatestBlockHeight
+	// Number of recent blocks to send
+	numBlocksToSend := 5
+	startHeight := latestHeight - int64(numBlocksToSend) + 1
+	if startHeight < 1 {
+		startHeight = 1
+	}
+
+	// Send historical headers
+	for height := startHeight; height <= latestHeight; height++ {
+		resultBlock, err := api.clientCtx.Client.Block(context.Background(), &height)
+		if err != nil {
+			api.logger.Error("failed to get block", "height", height, "error", err.Error())
+			continue
+		}
+
+		header := types.EthHeaderFromTendermint(resultBlock.Block.Header, ethtypes.Bloom{}, baseFee)
+
+		res := &SubscriptionNotification{
+			Jsonrpc: "2.0",
+			Method:  "eth_subscription",
+			Params: &SubscriptionResult{
+				Subscription: subID,
+				Result:       header,
+			},
+		}
+
+		if err := wsConn.WriteJSON(res); err != nil {
+			api.logger.Error("error writing historical header", "error", err.Error())
+		}
+	}
+
 	go func() {
 		headersCh := sub.Event()
 		errCh := sub.Err()
@@ -625,6 +663,52 @@ func (api *pubSubAPI) subscribePendingTransactions(wsConn *wsConn, subID rpc.ID)
 	sub, unsubFn, err := api.events.SubscribePendingTxs()
 	if err != nil {
 		return nil, errors.Wrap(err, "error creating block filter: %s")
+	}
+
+	// Get latest block height
+	status, err := api.clientCtx.Client.Status(context.Background())
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get status")
+	}
+
+	latestHeight := status.SyncInfo.LatestBlockHeight
+	// Number of recent blocks to scan for transactions
+	numBlocksToScan := 1
+	startHeight := latestHeight - int64(numBlocksToScan) + 1
+	if startHeight < 1 {
+		startHeight = 1
+	}
+
+	// Send historical transaction hashes
+	for height := startHeight; height <= latestHeight; height++ {
+		resultBlock, err := api.clientCtx.Client.Block(context.Background(), &height)
+		if err != nil {
+			api.logger.Error("failed to get block for historical transactions", "height", height, "error", err.Error())
+			continue
+		}
+
+		for _, tx := range resultBlock.Block.Txs {
+			ethTxs, err := types.RawTxToEthTx(api.clientCtx, tx)
+			if err != nil {
+				// not an ethereum tx, skip
+				continue
+			}
+
+			for _, ethTx := range ethTxs {
+				res := &SubscriptionNotification{
+					Jsonrpc: "2.0",
+					Method:  "eth_subscription",
+					Params: &SubscriptionResult{
+						Subscription: subID,
+						Result:       ethTx.Hash,
+					},
+				}
+
+				if err := wsConn.WriteJSON(res); err != nil {
+					api.logger.Error("error writing historical transaction hash", "error", err.Error())
+				}
+			}
+		}
 	}
 
 	go func() {

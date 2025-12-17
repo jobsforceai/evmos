@@ -23,14 +23,14 @@ import (
 )
 
 const (
-	// MainnetChainID defines the Evmos EIP155 chain ID for mainnet
-	MainnetChainID = "evmos_9001"
-	// TestnetChainID defines the Evmos EIP155 chain ID for testnet
-	TestnetChainID = "evmos_9000"
-	// TestingChainID defines the Evmos EIP155 chain ID for integration test
+	// MainnetChainID defines the SGChain EIP155 chain ID for mainnet
+	MainnetChainID = "sgchain_9001"
+	// TestnetChainID defines the SGChain EIP155 chain ID for testnet
+	TestnetChainID = "sgchain_9000"
+	// TestingChainID defines the SGChain EIP155 chain ID for integration test
 	TestingChainID = "test_9000"
-	// BaseDenom defines the Evmos mainnet denomination
-	BaseDenom = "aevmos"
+	// BaseDenom defines the SGChain mainnet denomination
+	BaseDenom = "sgc"
 )
 
 // EthHexToSDKAddr takes a given Hex string and derives a Cosmos SDK account address
